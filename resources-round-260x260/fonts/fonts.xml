@@ -1,0 +1,4 @@
+<fonts>
+    <font id="Digits" filename="digits.fnt" antialias="true" filter="0123456789"/>
+    <font id="DigitsOutline" filename="digits_outline.fnt" antialias="true" filter="0123456789"/>
+</fonts>

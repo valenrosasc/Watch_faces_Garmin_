@@ -1,3 +1,27 @@
 <strings>
     <string id="AppName">Runner Glow</string>
+    <string id="ThemeTitle">Tema de color</string>
+    <string id="Ring1Title">Anillo pequeño (arriba)</string>
+    <string id="Ring2Title">Anillo grande</string>
+    <string id="Ring3Title">Anillo pequeño (abajo)</string>
+    <string id="ShowValueTitle">Mostrar valor en el anillo grande</string>
+    <string id="TopFieldTitle">Dato de arriba</string>
+    <string id="Sunset">Atardecer</string>
+    <string id="Ocean">Océano</string>
+    <string id="Lime">Lima</string>
+    <string id="Fire">Fuego</string>
+    <string id="Violet">Violeta</string>
+    <string id="Ice">Hielo</string>
+    <string id="Steps">Pasos</string>
+    <string id="Battery">Batería</string>
+    <string id="Intensity">Minutos de intensidad</string>
+    <string id="Floors">Pisos subidos</string>
+    <string id="BodyBattery">Body Battery</string>
+    <string id="Stress">Estrés</string>
+    <string id="HeartRate">Ritmo cardíaco</string>
+    <string id="Temperature">Temperatura</string>
+    <string id="SunEvent">Amanecer / atardecer</string>
+    <string id="Notifications">Notificaciones</string>
+    <string id="Calories">Calorías</string>
+    <string id="NoneOpt">Ninguno</string>
 </strings>

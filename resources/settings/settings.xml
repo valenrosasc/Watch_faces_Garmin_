@@ -1,0 +1,55 @@
+<settings>
+    <setting propertyKey="@Properties.Theme" title="@Strings.ThemeTitle">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.Sunset</listEntry>
+            <listEntry value="1">@Strings.Ocean</listEntry>
+            <listEntry value="2">@Strings.Lime</listEntry>
+            <listEntry value="3">@Strings.Fire</listEntry>
+            <listEntry value="4">@Strings.Violet</listEntry>
+            <listEntry value="5">@Strings.Ice</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.Ring1" title="@Strings.Ring1Title">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.Steps</listEntry>
+            <listEntry value="1">@Strings.Battery</listEntry>
+            <listEntry value="2">@Strings.Intensity</listEntry>
+            <listEntry value="3">@Strings.Floors</listEntry>
+            <listEntry value="4">@Strings.BodyBattery</listEntry>
+            <listEntry value="5">@Strings.Stress</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.Ring2" title="@Strings.Ring2Title">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.Steps</listEntry>
+            <listEntry value="1">@Strings.Battery</listEntry>
+            <listEntry value="2">@Strings.Intensity</listEntry>
+            <listEntry value="3">@Strings.Floors</listEntry>
+            <listEntry value="4">@Strings.BodyBattery</listEntry>
+            <listEntry value="5">@Strings.Stress</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.Ring3" title="@Strings.Ring3Title">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.Steps</listEntry>
+            <listEntry value="1">@Strings.Battery</listEntry>
+            <listEntry value="2">@Strings.Intensity</listEntry>
+            <listEntry value="3">@Strings.Floors</listEntry>
+            <listEntry value="4">@Strings.BodyBattery</listEntry>
+            <listEntry value="5">@Strings.Stress</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.ShowValue" title="@Strings.ShowValueTitle">
+        <settingConfig type="boolean"/>
+    </setting>
+    <setting propertyKey="@Properties.TopField" title="@Strings.TopFieldTitle">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.HeartRate</listEntry>
+            <listEntry value="1">@Strings.Temperature</listEntry>
+            <listEntry value="2">@Strings.SunEvent</listEntry>
+            <listEntry value="3">@Strings.Notifications</listEntry>
+            <listEntry value="4">@Strings.Calories</listEntry>
+            <listEntry value="5">@Strings.NoneOpt</listEntry>
+        </settingConfig>
+    </setting>
+</settings>

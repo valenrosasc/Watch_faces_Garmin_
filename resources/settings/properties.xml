@@ -1,0 +1,8 @@
+<properties>
+    <property id="Theme" type="number">0</property>
+    <property id="Ring1" type="number">2</property>
+    <property id="Ring2" type="number">0</property>
+    <property id="Ring3" type="number">1</property>
+    <property id="ShowValue" type="boolean">true</property>
+    <property id="TopField" type="number">0</property>
+</properties>

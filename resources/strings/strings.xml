@@ -1,3 +1,27 @@
 <strings>
     <string id="AppName">Runner Glow</string>
+    <string id="ThemeTitle">Color theme</string>
+    <string id="Ring1Title">Small ring (top)</string>
+    <string id="Ring2Title">Large ring</string>
+    <string id="Ring3Title">Small ring (bottom)</string>
+    <string id="ShowValueTitle">Show value in large ring</string>
+    <string id="TopFieldTitle">Top field</string>
+    <string id="Sunset">Sunset</string>
+    <string id="Ocean">Ocean</string>
+    <string id="Lime">Lime</string>
+    <string id="Fire">Fire</string>
+    <string id="Violet">Violet</string>
+    <string id="Ice">Ice</string>
+    <string id="Steps">Steps</string>
+    <string id="Battery">Battery</string>
+    <string id="Intensity">Intensity minutes</string>
+    <string id="Floors">Floors climbed</string>
+    <string id="BodyBattery">Body Battery</string>
+    <string id="Stress">Stress</string>
+    <string id="HeartRate">Heart rate</string>
+    <string id="Temperature">Temperature</string>
+    <string id="SunEvent">Sunrise / sunset</string>
+    <string id="Notifications">Notifications</string>
+    <string id="Calories">Calories</string>
+    <string id="NoneOpt">None</string>
 </strings>
