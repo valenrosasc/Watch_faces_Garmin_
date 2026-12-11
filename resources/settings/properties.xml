@@ -1,0 +1,4 @@
+<properties>
+    <property id="HourColor" type="number">0</property>
+    <property id="MinuteColor" type="number">1</property>
+</properties>

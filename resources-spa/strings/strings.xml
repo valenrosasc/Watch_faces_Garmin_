@@ -1,0 +1,11 @@
+<strings>
+    <string id="AppName">Runner Dash</string>
+    <string id="HourColorTitle">Color de la hora</string>
+    <string id="MinuteColorTitle">Color de los minutos</string>
+    <string id="ColorYellow">Amarillo</string>
+    <string id="ColorCoral">Coral</string>
+    <string id="ColorWhite">Blanco</string>
+    <string id="ColorCyan">Cian</string>
+    <string id="ColorGreen">Verde</string>
+    <string id="ColorOrange">Naranja</string>
+</strings>
