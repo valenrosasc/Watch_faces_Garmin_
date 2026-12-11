@@ -1,23 +1,18 @@
-# Runner Dash: esfera para Garmin Forerunner
+# Runner Glow: esfera para Garmin Forerunner
 
 ![vista previa](docs/preview.png)
 
 *La vista previa es aproximada: en el reloj se usan las fuentes de Garmin.*
 
 ## Qué muestra
-| Posición | Dato |
-|---|---|
-| Centro | Hora (arriba) y minutos (abajo), colores configurables |
-| Arco arriba-izq. | Pasos (progreso hacia tu meta diaria) |
-| Arco arriba-der. | Batería (días restantes, o % si el reloj no lo da) |
-| Arco abajo-izq. | Temperatura (del clima del teléfono) |
-| Arco abajo-der. | Ritmo cardíaco |
-| Círculo arriba | Calorías |
-| Círculo izquierda | Próximo amanecer / atardecer |
-| Círculo derecha | Día de la semana y fecha |
-| Círculo abajo | Notificaciones |
+- **Hora y minutos** grandes con degradado naranja → rosa (12 o 24 h según tu reloj).
+- **Anillo pequeño (rayo):** minutos de intensidad de la semana vs. tu meta.
+- **Anillo grande (huellas):** pasos del día vs. tu meta.
+- **Anillo inferior (batería):** carga de la batería.
+- **Arriba:** ritmo cardíaco.
+- **Abajo:** día de la semana y fecha.
 
-En relojes AMOLED (FR165, 265, 965) con pantalla siempre encendida, solo se ve la hora en gris y se mueve un poco cada minuto. Así se protege la pantalla del quemado, como exige Garmin.
+En relojes AMOLED (FR165, 265, 965) con pantalla siempre encendida, solo se ve la hora en tono tenue y se mueve un poco cada minuto para proteger la pantalla (Garmin lo exige).
 
 ## Relojes compatibles
 Forerunner 55, 165, 165 Music, 245/245M, 255/255M/255S/255S Music, 265/265S, 745, 945/945 LTE, 955, 965.
@@ -37,6 +32,13 @@ Para agregar más modelos (por ejemplo 570 o 970), en VS Code usa **Monkey C: Ed
 
 > Guarda tu developer key en un lugar seguro: para publicar actualizaciones necesitas la misma.
 
-## Ajustes
-Desde la app Garmin Connect / Connect IQ se puede cambiar el color de la hora y de los minutos.
-Las proporciones del diseño están al inicio de `source/RunnerFaceView.mc` (constantes `K_...`) por si quieres afinar algo.
+## Cambiar los números o los colores
+Los números son imágenes con degradado, una por cada tamaño de pantalla (carpetas `resources-round-WxH`).
+Se generan con `tools/design.py`, que también crea la vista previa `docs/preview.png`:
+
+```bash
+pip install pillow
+python3 tools/design.py Fredoka-Bold.ttf
+```
+
+La fuente usada es **Fredoka Bold** (Google Fonts, licencia libre OFL). Los colores del degradado están en `ORANGE` y `PINK`, en `tools/design.py` y en `source/RunnerFaceView.mc`.

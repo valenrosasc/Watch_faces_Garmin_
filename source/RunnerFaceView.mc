@@ -1,6 +1,5 @@
 import Toybox.Activity;
 import Toybox.ActivityMonitor;
-import Toybox.Application;
 import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.Math;
@@ -8,54 +7,53 @@ import Toybox.System;
 import Toybox.Time;
 import Toybox.Time.Gregorian;
 import Toybox.WatchUi;
-import Toybox.Weather;
 
 // ---------------------------------------------------------------------------
 // Colores
 // ---------------------------------------------------------------------------
-const C_BG      = 0x000000;
-const C_TEXT    = 0xFFFFFF;
-const C_TRACK   = 0x2A2A2A;   // fondo de los arcos
-const C_RING    = 0x3C4A2A;   // borde de los circulos
-const C_TICK    = 0x777777;   // puntos de las horas
-const C_STEPS   = 0xFF4D6D;
-const C_BATT    = 0x7ED321;
-const C_TEMP    = 0xFF8A00;
-const C_HR      = 0xFF3344;
-const C_CAL     = 0xCCCCCC;
-const C_BELL    = 0xFFC21A;
-const C_SUN     = 0xFF8A00;
-const C_DAY     = 0x9FE0D0;
-const C_AOD     = 0x8A8A8A;   // color en modo "siempre encendido" (AMOLED)
-
-// Paleta para los ajustes (mismo orden que settings.xml)
-const PALETTE = [0xFFC21A, 0xFF5A5F, 0xFFFFFF, 0x33CCFF, 0x55FF55, 0xFF8A00];
+const C_BG     = 0x000000;
+const C_TEXT   = 0xFFFFFF;
+const C_ORANGE = 0xFFAA50;   // inicio del degradado
+const C_PINK   = 0xF0407A;   // final del degradado
+const C_TRACK  = 0x222222;   // fondo de los anillos
+const C_TICK   = 0x3A3A3A;   // marcas de minutos
+const C_TICK_H = 0x777777;   // marcas de horas
+const C_AOD    = 0x9A5070;   // hora en modo "siempre encendido" (AMOLED)
 
 // ---------------------------------------------------------------------------
-// Proporciones del diseno (relativas al radio de la pantalla).
-// Si algo se ve muy junto o separado en algun modelo, ajusta estos valores.
+// Posiciones (relativas al radio de la pantalla; x,y desde el centro).
+// Deben coincidir con tools/design.py si quieres que la vista previa sea igual.
 // ---------------------------------------------------------------------------
-const K_ARC_RADIUS   = 0.87;  // radio de los arcos
-const K_ARC_PEN      = 0.055; // grosor de los arcos
-const K_TICK_RADIUS  = 0.955; // radio de los puntos de las horas
-const K_CIRCLE_DIST  = 0.66;  // distancia del centro a los 4 circulos
-const K_CIRCLE_R     = 0.17;  // radio de los 4 circulos
-const K_LABEL_RADIUS = 0.70;  // radio donde van los textos de los arcos
-const K_ICON_RADIUS  = 0.74;  // radio donde van los iconos de los arcos
+const DIGITS_X   = 0.22;   // centro horizontal de los numeros
+const HOUR_Y     = -0.30;  // centro vertical de la hora
+const MIN_Y      = 0.24;   // centro vertical de los minutos
+const DIGIT_GAP  = 0.03;   // espacio entre los dos digitos
+const DATE_Y     = 0.64;
+const HR_X       = 0.12;
+const HR_Y       = -0.72;
 
 class RunnerFaceView extends WatchUi.WatchFace {
 
     private var _cx = 0;
     private var _cy = 0;
     private var _r = 0;
-    private var _bigFont = Graphics.FONT_NUMBER_MILD;
-    private var _gap = 0;
-    private var _smallFont = Graphics.FONT_XTINY;
+    private var _font = Graphics.FONT_SMALL;
     private var _sleeping = false;
     private var _burnIn = false;
+    private var _digitsL = [];
+    private var _digitsR = [];
 
     function initialize() {
         WatchFace.initialize();
+        // Numeros con degradado (imagenes en resources-round-WxH/drawables)
+        _digitsL = [
+            Rez.Drawables.D0L, Rez.Drawables.D1L, Rez.Drawables.D2L, Rez.Drawables.D3L, Rez.Drawables.D4L,
+            Rez.Drawables.D5L, Rez.Drawables.D6L, Rez.Drawables.D7L, Rez.Drawables.D8L, Rez.Drawables.D9L
+        ];
+        _digitsR = [
+            Rez.Drawables.D0R, Rez.Drawables.D1R, Rez.Drawables.D2R, Rez.Drawables.D3R, Rez.Drawables.D4R,
+            Rez.Drawables.D5R, Rez.Drawables.D6R, Rez.Drawables.D7R, Rez.Drawables.D8R, Rez.Drawables.D9R
+        ];
     }
 
     function onLayout(dc as Dc) as Void {
@@ -65,42 +63,17 @@ class RunnerFaceView extends WatchUi.WatchFace {
         _cy = h / 2;
         _r = (w < h ? w : h) / 2;
 
-        // Fuente grande: la mas grande que quepa entre los circulos
-        var bigFonts = [
-            Graphics.FONT_NUMBER_THAI_HOT,
-            Graphics.FONT_NUMBER_HOT,
-            Graphics.FONT_NUMBER_MEDIUM,
-            Graphics.FONT_NUMBER_MILD
-        ];
-        _bigFont = Graphics.FONT_NUMBER_MILD;
-        for (var i = 0; i < bigFonts.size(); i++) {
-            var f = bigFonts[i];
-            if (dc.getFontAscent(f) <= _r * 0.46 &&
-                dc.getTextWidthInPixels("88", f) <= _r * 0.84) {
-                _bigFont = f;
-                break;
-            }
-        }
-        _gap = (dc.getFontAscent(_bigFont) * 0.52).toNumber();
-
-        // Fuente pequena para datos
-        var smallFonts = [Graphics.FONT_SMALL, Graphics.FONT_TINY, Graphics.FONT_XTINY];
-        _smallFont = Graphics.FONT_XTINY;
-        for (var j = 0; j < smallFonts.size(); j++) {
-            if (dc.getFontHeight(smallFonts[j]) <= _r * 0.17) {
-                _smallFont = smallFonts[j];
+        var fonts = [Graphics.FONT_MEDIUM, Graphics.FONT_SMALL, Graphics.FONT_TINY, Graphics.FONT_XTINY];
+        _font = Graphics.FONT_XTINY;
+        for (var i = 0; i < fonts.size(); i++) {
+            if (dc.getFontHeight(fonts[i]) <= _r * 0.15) {
+                _font = fonts[i];
                 break;
             }
         }
 
         var ds = System.getDeviceSettings();
         _burnIn = (ds has :requiresBurnInProtection) && ds.requiresBurnInProtection;
-    }
-
-    function onShow() as Void {
-    }
-
-    function onHide() as Void {
     }
 
     function onExitSleep() as Void {
@@ -125,45 +98,68 @@ class RunnerFaceView extends WatchUi.WatchFace {
 
         var clock = System.getClockTime();
 
-        // Pantallas AMOLED (ej. Forerunner 165/265/965) en modo siempre
-        // encendido: solo la hora, tenue y moviendose para evitar quemado.
+        // AMOLED con pantalla siempre encendida: solo la hora, tenue y
+        // moviendose un poco cada minuto para evitar quemado de pantalla.
         if (_sleeping && _burnIn) {
             drawLowPower(dc, clock);
             return;
         }
 
         drawTicks(dc);
-        drawStepsGauge(dc);
-        drawBatteryGauge(dc);
-        drawTempGauge(dc);
-        drawHeartGauge(dc);
 
-        var d = (_r * K_CIRCLE_DIST).toNumber();
-        drawCaloriesCircle(dc, _cx, _cy - d);
-        drawSunCircle(dc, _cx - d, _cy);
-        drawDateCircle(dc, _cx + d, _cy);
-        drawNotifCircle(dc, _cx, _cy + d);
+        var info = ActivityMonitor.getInfo();
 
+        // Anillo pequeno: minutos de intensidad de la semana
+        var imPct = 0.0;
+        if (info != null && info has :activeMinutesWeek && info.activeMinutesWeek != null &&
+            info.activeMinutesWeekGoal != null && info.activeMinutesWeekGoal > 0) {
+            imPct = info.activeMinutesWeek.total.toFloat() / info.activeMinutesWeekGoal;
+        }
+        var p = pos(-0.36, -0.50);
+        drawRing(dc, p[0], p[1], _r * 0.10, _r * 0.035, imPct);
+        iconBolt(dc, p[0], p[1], _r * 0.042);
+
+        // Anillo grande: pasos
+        var stepPct = 0.0;
+        if (info != null && info.steps != null && info.stepGoal != null && info.stepGoal > 0) {
+            stepPct = info.steps.toFloat() / info.stepGoal;
+        }
+        p = pos(-0.50, -0.02);
+        drawRing(dc, p[0], p[1], _r * 0.21, _r * 0.045, stepPct);
+        iconFeet(dc, p[0], p[1], _r * 0.088);
+
+        // Anillo inferior: bateria
+        var batt = System.getSystemStats().battery;
+        p = pos(-0.36, 0.44);
+        drawRing(dc, p[0], p[1], _r * 0.15, _r * 0.040, batt / 100.0);
+        iconBattery(dc, p[0], p[1], _r * 0.063, batt / 100.0);
+
+        drawHeartRate(dc);
         drawTime(dc, clock);
+        drawDate(dc);
     }
 
     // -----------------------------------------------------------------------
-    // Hora
+    // Hora con numeros en degradado
     // -----------------------------------------------------------------------
     function drawTime(dc, clock) {
-        var hourColor = getPaletteSetting("HourColor", 0);
-        var minColor = getPaletteSetting("MinuteColor", 1);
-        var just = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
+        drawNumber(dc, formatHour(clock.hour), HOUR_Y);
+        drawNumber(dc, clock.min.format("%02d"), MIN_Y);
+    }
 
-        dc.setColor(hourColor, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(_cx, _cy - _gap, _bigFont, formatHour(clock.hour), just);
-        dc.setColor(minColor, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(_cx, _cy + _gap, _bigFont, clock.min.format("%02d"), just);
+    function drawNumber(dc, text, yRel) {
+        var a = WatchUi.loadResource(_digitsL[text.substring(0, 1).toNumber()]);
+        var b = WatchUi.loadResource(_digitsR[text.substring(1, 2).toNumber()]);
+        var gap = n(_r * DIGIT_GAP);
+        var total = a.getWidth() + gap + b.getWidth();
+        var x = n(_cx + _r * DIGITS_X - total / 2.0);
+        var y = n(_cy + _r * yRel - a.getHeight() / 2.0);
+        dc.drawBitmap(x, y, a);
+        dc.drawBitmap(x + a.getWidth() + gap, y, b);
     }
 
     function drawLowPower(dc, clock) {
         var text = formatHour(clock.hour) + ":" + clock.min.format("%02d");
-        // Desplazamiento suave cada minuto (protege la pantalla AMOLED)
         var step = (_r * 0.04).toNumber();
         var dx = ((clock.min % 5) - 2) * step;
         var dy = (((clock.min / 5) % 5) - 2) * step;
@@ -183,187 +179,29 @@ class RunnerFaceView extends WatchUi.WatchFace {
     }
 
     // -----------------------------------------------------------------------
-    // Puntos de las horas
+    // Fecha y ritmo cardiaco
     // -----------------------------------------------------------------------
-    function drawTicks(dc) {
-        dc.setColor(C_TICK, Graphics.COLOR_TRANSPARENT);
-        var rad = _r * K_TICK_RADIUS;
-        var dot = max1(_r * 0.012);
-        for (var i = 0; i < 12; i++) {
-            var a = Math.PI * i / 6.0;
-            dc.fillCircle(n(_cx + rad * Math.cos(a)), n(_cy - rad * Math.sin(a)), dot);
-        }
-    }
-
-    // -----------------------------------------------------------------------
-    // Arcos
-    // Angulos en grados: 0 = las 3, 90 = las 12, 180 = las 9, 270 = las 6.
-    // -----------------------------------------------------------------------
-    function drawStepsGauge(dc) {
-        var steps = 0;
-        var goal = 10000;
-        var info = ActivityMonitor.getInfo();
-        if (info != null) {
-            if (info.steps != null) { steps = info.steps; }
-            if (info.stepGoal != null && info.stepGoal > 0) { goal = info.stepGoal; }
-        }
-        // arriba-izquierda: de 165 a 105 (llena hacia arriba)
-        drawGauge(dc, 165, 60, true, steps.toFloat() / goal, C_STEPS);
-        drawArcLabel(dc, 140, formatK(steps));
-        var p = polar(116, K_ICON_RADIUS);
-        iconSteps(dc, p[0], p[1], _r * 0.065, C_STEPS);
-    }
-
-    function drawBatteryGauge(dc) {
-        var stats = System.getSystemStats();
-        var pct = stats.battery;
-        var label = pct.toNumber() + "%";
-        if ((stats has :batteryInDays) && stats.batteryInDays != null) {
-            label = stats.batteryInDays.toNumber() + "d";
-        }
-        // arriba-derecha: de 15 a 75
-        drawGauge(dc, 15, 60, false, pct / 100.0, C_BATT);
-        drawArcLabel(dc, 40, label);
-        var p = polar(64, K_ICON_RADIUS);
-        iconBolt(dc, p[0], p[1], _r * 0.065, C_BATT);
-    }
-
-    function drawTempGauge(dc) {
-        var label = "--";
-        var pct = 0.0;
-        var temp = getTemperature();
-        if (temp != null) {
-            // escala del arco: -10 C a 40 C
-            pct = (temp - (-10.0)) / 50.0;
-            var shown = temp;
-            if (System.getDeviceSettings().temperatureUnits == System.UNIT_STATUTE) {
-                shown = temp * 9.0 / 5.0 + 32;
-            }
-            label = shown.toNumber() + "°";
-        }
-        // abajo-izquierda: de 195 a 255 (llena hacia abajo)
-        drawGauge(dc, 195, 60, false, pct, C_TEMP);
-        drawArcLabel(dc, 220, label);
-        var p = polar(244, K_ICON_RADIUS);
-        iconSun(dc, p[0], p[1], _r * 0.065, C_TEMP);
-    }
-
-    function drawHeartGauge(dc) {
-        var hr = getHeartRate();
-        var label = "--";
-        var pct = 0.0;
-        if (hr != null) {
-            label = hr.toString();
-            // escala del arco: 40 a 180 ppm
-            pct = (hr - 40) / 140.0;
-        }
-        // abajo-derecha: de 345 a 285
-        drawGauge(dc, 345, 60, true, pct, C_HR);
-        drawArcLabel(dc, 320, label);
-        var p = polar(296, K_ICON_RADIUS);
-        iconHeart(dc, p[0], p[1], _r * 0.065, C_HR);
-    }
-
-    // Dibuja el fondo del arco y la parte llena con puntas redondeadas
-    function drawGauge(dc, start, sweep, clockwise, pct, color) {
-        if (pct < 0) { pct = 0.0; }
-        if (pct > 1) { pct = 1.0; }
-        var rad = n(_r * K_ARC_RADIUS);
-        var pen = max1(_r * K_ARC_PEN);
-
-        dc.setPenWidth(pen);
-        dc.setColor(C_TRACK, Graphics.COLOR_TRANSPARENT);
-        drawArcPart(dc, rad, start, sweep, clockwise);
-
-        var filled = n(sweep * pct);
-        if (filled >= 1) {
-            dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-            drawArcPart(dc, rad, start, filled, clockwise);
-            var end = clockwise ? start - filled : start + filled;
-            var capR = max1(pen / 2.0);
-            var p1 = polar(start, K_ARC_RADIUS);
-            var p2 = polar(end, K_ARC_RADIUS);
-            dc.fillCircle(p1[0], p1[1], capR);
-            dc.fillCircle(p2[0], p2[1], capR);
-        }
-        dc.setPenWidth(1);
-    }
-
-    function drawArcPart(dc, rad, start, sweep, clockwise) {
-        if (clockwise) {
-            dc.drawArc(_cx, _cy, rad, Graphics.ARC_CLOCKWISE, norm(start), norm(start - sweep));
-        } else {
-            dc.drawArc(_cx, _cy, rad, Graphics.ARC_COUNTER_CLOCKWISE, norm(start), norm(start + sweep));
-        }
-    }
-
-    function drawArcLabel(dc, angle, text) {
-        var p = polar(angle, K_LABEL_RADIUS);
-        dc.setColor(C_TEXT, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(p[0], p[1], _smallFont, text,
-            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-    }
-
-    // -----------------------------------------------------------------------
-    // Circulos
-    // -----------------------------------------------------------------------
-    function drawRing(dc, x, y) {
-        dc.setColor(C_RING, Graphics.COLOR_TRANSPARENT);
-        dc.setPenWidth(max1(_r * 0.012));
-        dc.drawCircle(x, y, n(_r * K_CIRCLE_R));
-        dc.setPenWidth(1);
-    }
-
-    function drawCircleText(dc, x, y, text, color) {
-        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x, y, _smallFont, text,
-            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-    }
-
-    function drawCaloriesCircle(dc, x, y) {
-        drawRing(dc, x, y);
-        var cal = 0;
-        var info = ActivityMonitor.getInfo();
-        if (info != null && info.calories != null) {
-            cal = info.calories;
-        }
-        iconFlame(dc, x, y - _r * 0.075, _r * 0.055, C_CAL);
-        drawCircleText(dc, x, y + n(_r * 0.065), cal.toString(), C_TEXT);
-    }
-
-    function drawSunCircle(dc, x, y) {
-        drawRing(dc, x, y);
-        var ev = getSunEvent();
-        if (ev == null) {
-            iconSunrise(dc, x, y - _r * 0.075, _r * 0.055, C_SUN, true);
-            drawCircleText(dc, x, y + n(_r * 0.065), "--", C_TEXT);
-        } else {
-            iconSunrise(dc, x, y - _r * 0.075, _r * 0.055, C_SUN, ev[0]);
-            drawCircleText(dc, x, y + n(_r * 0.065), ev[1], C_TEXT);
-        }
-    }
-
-    function drawDateCircle(dc, x, y) {
-        drawRing(dc, x, y);
+    function drawDate(dc) {
         var info = Gregorian.info(Time.now(), Time.FORMAT_MEDIUM);
         var dow = info.day_of_week.toString().toUpper();
         if (dow.length() > 3) {
             dow = dow.substring(0, 3);
         }
-        drawCircleText(dc, x, y - n(_r * 0.065), dow, C_DAY);
-        drawCircleText(dc, x, y + n(_r * 0.065), info.day.toString(), C_TEXT);
+        var p = pos(DIGITS_X, DATE_Y);
+        dc.setColor(C_TEXT, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(p[0], p[1], _font, dow + " " + info.day.toString(),
+            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
-    function drawNotifCircle(dc, x, y) {
-        drawRing(dc, x, y);
-        var count = System.getDeviceSettings().notificationCount;
-        iconBell(dc, x, y - _r * 0.075, _r * 0.055, C_BELL);
-        drawCircleText(dc, x, y + n(_r * 0.065), count.toString(), C_TEXT);
+    function drawHeartRate(dc) {
+        var hr = getHeartRate();
+        var p = pos(HR_X, HR_Y);
+        iconHeart(dc, p[0], p[1], _r * 0.045);
+        dc.setColor(C_TEXT, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(p[0] + n(_r * 0.08), p[1], _font, hr == null ? "--" : hr.toString(),
+            Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
-    // -----------------------------------------------------------------------
-    // Datos
-    // -----------------------------------------------------------------------
     function getHeartRate() {
         var act = Activity.getActivityInfo();
         if (act != null && act.currentHeartRate != null) {
@@ -382,114 +220,99 @@ class RunnerFaceView extends WatchUi.WatchFace {
         return null;
     }
 
-    function getTemperature() {
-        if (!(Toybox has :Weather)) {
-            return null;
+    // -----------------------------------------------------------------------
+    // Marcas alrededor
+    // -----------------------------------------------------------------------
+    function drawTicks(dc) {
+        var rad = _r * 0.955;
+        var small = max1(_r * 0.008);
+        var big = max1(_r * 0.014);
+        for (var i = 0; i < 60; i++) {
+            var a = Math.PI * i / 30.0;
+            var isHour = (i % 5 == 0);
+            dc.setColor(isHour ? C_TICK_H : C_TICK, Graphics.COLOR_TRANSPARENT);
+            dc.fillCircle(n(_cx + rad * Math.cos(a)), n(_cy - rad * Math.sin(a)), isHour ? big : small);
         }
-        var cond = Weather.getCurrentConditions();
-        if (cond == null || cond.temperature == null) {
-            return null;
-        }
-        return cond.temperature.toFloat();
     }
 
-    // Devuelve [esAmanecer, "7:24"] con el proximo amanecer/atardecer
-    function getSunEvent() {
-        if (!(Toybox has :Weather) || !(Weather has :getSunrise)) {
-            return null;
-        }
-        var cond = Weather.getCurrentConditions();
-        if (cond == null) {
-            return null;
-        }
-        var loc = cond.observationLocationPosition;
-        if (loc == null) {
-            return null;
-        }
-        var now = Time.now();
-        var rise = Weather.getSunrise(loc, now);
-        var set = Weather.getSunset(loc, now);
-        if (rise == null || set == null) {
-            return null;
-        }
-        if (now.compare(rise) < 0) {
-            return [true, formatMoment(rise)];
-        }
-        if (now.compare(set) < 0) {
-            return [false, formatMoment(set)];
-        }
-        var tomorrow = now.add(new Time.Duration(Gregorian.SECONDS_PER_DAY));
-        var rise2 = Weather.getSunrise(loc, tomorrow);
-        if (rise2 == null) {
-            return null;
-        }
-        return [true, formatMoment(rise2)];
-    }
+    // -----------------------------------------------------------------------
+    // Anillo de progreso con degradado naranja -> rosa y punto al final
+    // -----------------------------------------------------------------------
+    function drawRing(dc, x, y, rad, pen, pct) {
+        if (pct < 0) { pct = 0.0; }
+        if (pct > 1) { pct = 1.0; }
+        var ir = n(rad);
+        var pw = max1(pen);
 
-    function formatMoment(m) {
-        var info = Gregorian.info(m, Time.FORMAT_SHORT);
-        var h = info.hour;
-        if (!System.getDeviceSettings().is24Hour) {
-            h = h % 12;
-            if (h == 0) { h = 12; }
-        }
-        return h.toString() + ":" + info.min.format("%02d");
-    }
+        dc.setPenWidth(pw);
+        dc.setColor(C_TRACK, Graphics.COLOR_TRANSPARENT);
+        dc.drawCircle(x, y, ir);
 
-    function getPaletteSetting(key, def) {
-        var idx = def;
-        try {
-            var v = Application.Properties.getValue(key);
-            if (v != null) {
-                idx = v.toNumber();
+        var sweep = 360.0 * pct;
+        if (sweep >= 1) {
+            var segs = Math.ceil(sweep / 4.0).toNumber();
+            for (var i = 0; i < segs; i++) {
+                var a0 = 90 - sweep * i / segs;
+                var a1 = 90 - sweep * (i + 1) / segs - 1;   // 1 grado de solape
+                dc.setColor(mix(C_ORANGE, C_PINK, i.toFloat() / segs), Graphics.COLOR_TRANSPARENT);
+                dc.drawArc(x, y, ir, Graphics.ARC_CLOCKWISE, norm(a0), norm(a1));
             }
-        } catch (e) {
-            idx = def;
         }
-        if (idx == null || idx < 0 || idx >= PALETTE.size()) {
-            idx = def;
-        }
-        return PALETTE[idx];
+        dc.setPenWidth(1);
+
+        // punto al final del progreso
+        var ae = Math.toRadians(90 - sweep);
+        dc.setColor(C_PINK, Graphics.COLOR_TRANSPARENT);
+        dc.fillCircle(n(x + rad * Math.cos(ae)), n(y - rad * Math.sin(ae)), max1(pen * 1.1));
     }
 
     // -----------------------------------------------------------------------
-    // Iconos dibujados con figuras (se ven bien en cualquier resolucion)
+    // Iconos blancos
     // -----------------------------------------------------------------------
-    function iconSteps(dc, x, y, s, color) {
-        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        dc.fillEllipse(n(x - s * 0.45), n(y + s * 0.25), max1(s * 0.3), max1(s * 0.55));
-        dc.fillEllipse(n(x + s * 0.45), n(y - s * 0.25), max1(s * 0.3), max1(s * 0.55));
+    function iconFeet(dc, x, y, s) {
+        dc.setColor(C_TEXT, Graphics.COLOR_TRANSPARENT);
+        var offs = [[-0.42, 0.15], [0.42, -0.25]];
+        for (var i = 0; i < 2; i++) {
+            var fx = x + offs[i][0] * s;
+            var fy = y + offs[i][1] * s;
+            dc.fillEllipse(n(fx), n(fy - s * 0.25), max1(s * 0.28), max1(s * 0.45));
+            dc.fillCircle(n(fx), n(fy + s * 0.5), max1(s * 0.2));
+        }
     }
 
-    function iconBolt(dc, x, y, s, color) {
-        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        dc.fillCircle(n(x), n(y), max1(s));
-        dc.setColor(C_BG, Graphics.COLOR_TRANSPARENT);
+    function iconBattery(dc, x, y, s, pct) {
+        var w = s * 1.0;
+        var h = s * 1.6;
+        var pen = max1(s * 0.15);
+        dc.setColor(C_TEXT, Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(pen);
+        dc.drawRoundedRectangle(n(x - w / 2), n(y - h / 2), n(w), n(h), max1(s * 0.15));
+        dc.setPenWidth(1);
+        dc.fillRectangle(n(x - w * 0.2), n(y - h / 2 - s * 0.22), n(w * 0.4), max1(s * 0.22));
+        if (pct < 0) { pct = 0.0; }
+        if (pct > 1) { pct = 1.0; }
+        var inner = h - s * 0.5;
+        var fillH = inner * pct;
+        if (fillH >= 1) {
+            dc.fillRectangle(n(x - w / 2 + s * 0.25), n(y + h / 2 - s * 0.25 - fillH),
+                n(w - s * 0.5), n(fillH));
+        }
+    }
+
+    function iconBolt(dc, x, y, s) {
+        dc.setColor(C_TEXT, Graphics.COLOR_TRANSPARENT);
         dc.fillPolygon([
-            pt(x + s * 0.15, y - s * 0.75),
-            pt(x - s * 0.45, y + s * 0.1),
-            pt(x - s * 0.05, y + s * 0.1),
-            pt(x - s * 0.15, y + s * 0.75),
-            pt(x + s * 0.45, y - s * 0.1),
-            pt(x + s * 0.05, y - s * 0.1)
+            pt(x + s * 0.3, y - s),
+            pt(x - s * 0.6, y + s * 0.15),
+            pt(x - s * 0.05, y + s * 0.15),
+            pt(x - s * 0.3, y + s),
+            pt(x + s * 0.6, y - s * 0.15),
+            pt(x + s * 0.05, y - s * 0.15)
         ]);
     }
 
-    function iconSun(dc, x, y, s, color) {
-        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        dc.fillCircle(n(x), n(y), max1(s * 0.45));
-        dc.setPenWidth(max1(s * 0.15));
-        for (var i = 0; i < 8; i++) {
-            var a = Math.PI * i / 4.0;
-            var c = Math.cos(a);
-            var sn = Math.sin(a);
-            dc.drawLine(n(x + c * s * 0.65), n(y - sn * s * 0.65), n(x + c * s), n(y - sn * s));
-        }
-        dc.setPenWidth(1);
-    }
-
-    function iconHeart(dc, x, y, s, color) {
-        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
+    function iconHeart(dc, x, y, s) {
+        dc.setColor(C_PINK, Graphics.COLOR_TRANSPARENT);
         var cr = max1(s * 0.5);
         dc.fillCircle(n(x - s * 0.45), n(y - s * 0.3), cr);
         dc.fillCircle(n(x + s * 0.45), n(y - s * 0.3), cr);
@@ -500,54 +323,24 @@ class RunnerFaceView extends WatchUi.WatchFace {
         ]);
     }
 
-    function iconFlame(dc, x, y, s, color) {
-        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        dc.fillCircle(n(x), n(y + s * 0.35), max1(s * 0.6));
-        dc.fillPolygon([
-            pt(x - s * 0.6, y + s * 0.3),
-            pt(x + s * 0.1, y - s),
-            pt(x + s * 0.6, y + s * 0.3)
-        ]);
-    }
-
-    function iconBell(dc, x, y, s, color) {
-        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        dc.fillCircle(n(x), n(y - s * 0.2), max1(s * 0.55));
-        dc.fillPolygon([
-            pt(x - s * 0.55, y - s * 0.2),
-            pt(x + s * 0.55, y - s * 0.2),
-            pt(x + s * 0.85, y + s * 0.55),
-            pt(x - s * 0.85, y + s * 0.55)
-        ]);
-        dc.fillCircle(n(x), n(y + s * 0.75), max1(s * 0.2));
-        dc.fillCircle(n(x), n(y - s * 0.8), max1(s * 0.12));
-    }
-
-    function iconSunrise(dc, x, y, s, color, up) {
-        var hy = y + s * 0.45;
-        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        dc.fillCircle(n(x), n(hy), max1(s * 0.5));
-        // tapa la mitad inferior del sol
-        dc.setColor(C_BG, C_BG);
-        dc.fillRectangle(n(x - s), n(hy) + 1, n(2 * s) + 1, n(s));
-        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        dc.setPenWidth(max1(s * 0.15));
-        dc.drawLine(n(x - s), n(hy), n(x + s), n(hy));
-        dc.setPenWidth(1);
-        if (up) {
-            dc.fillPolygon([pt(x, y - s), pt(x - s * 0.4, y - s * 0.35), pt(x + s * 0.4, y - s * 0.35)]);
-        } else {
-            dc.fillPolygon([pt(x, y - s * 0.15), pt(x - s * 0.4, y - s * 0.8), pt(x + s * 0.4, y - s * 0.8)]);
-        }
-    }
-
     // -----------------------------------------------------------------------
     // Utilidades
     // -----------------------------------------------------------------------
-    function polar(angleDeg, radiusK) {
-        var a = Math.toRadians(angleDeg);
-        var rad = _r * radiusK;
-        return [n(_cx + rad * Math.cos(a)), n(_cy - rad * Math.sin(a))];
+    function pos(xRel, yRel) {
+        return [n(_cx + _r * xRel), n(_cy + _r * yRel)];
+    }
+
+    function mix(c1, c2, t) {
+        var r1 = (c1 >> 16) & 0xFF;
+        var g1 = (c1 >> 8) & 0xFF;
+        var b1 = c1 & 0xFF;
+        var r2 = (c2 >> 16) & 0xFF;
+        var g2 = (c2 >> 8) & 0xFF;
+        var b2 = c2 & 0xFF;
+        var r = (r1 + (r2 - r1) * t).toNumber();
+        var g = (g1 + (g2 - g1) * t).toNumber();
+        var b = (b1 + (b2 - b1) * t).toNumber();
+        return (r << 16) | (g << 8) | b;
     }
 
     function pt(x, y) {
@@ -564,17 +357,7 @@ class RunnerFaceView extends WatchUi.WatchFace {
     }
 
     function norm(deg) {
-        var d = deg.toNumber() % 360;
+        var d = Math.round(deg).toNumber() % 360;
         return d < 0 ? d + 360 : d;
-    }
-
-    function formatK(v) {
-        if (v < 1000) {
-            return v.toString();
-        }
-        if (v < 10000) {
-            return (v / 1000.0).format("%.1f") + "K";
-        }
-        return (v / 1000).toString() + "K";
     }
 }
