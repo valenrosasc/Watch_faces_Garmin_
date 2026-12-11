@@ -5,3 +5,5 @@ bin/
 *.pem
 .vscode/
 __pycache__/
+developer_key*
+*.key
