@@ -20,9 +20,14 @@ const THEME_C2 = [0xF0407A, 0x3060FF, 0x20C997, 0xFF3B2F, 0xFF4FD8, 0x7FD8FF];
 
 const C_BG     = 0x000000;
 const C_TEXT   = 0xFFFFFF;
-const C_TRACK  = 0x222222;
-const C_TICK   = 0x3A3A3A;
-const C_TICK_H = 0x777777;
+// AMOLED (muchos colores) vs MIP (64 colores: cada canal solo 00/55/AA/FF).
+// En MIP 0x222222 se redondea a negro y el fondo de los anillos desaparece.
+const C_TRACK      = 0x222222;
+const C_TRACK_MIP  = 0x555555;
+const C_TICK       = 0x3A3A3A;
+const C_TICK_H     = 0x777777;
+const C_TICK_MIP   = 0x555555;
+const C_TICK_H_MIP = 0xAAAAAA;
 
 // Datos de los anillos (Ring1/Ring2/Ring3 en settings.xml)
 const DATA_STEPS     = 0;
@@ -62,6 +67,9 @@ class RunnerFaceView extends WatchUi.WatchFace {
     private var _band = 3;
     private var _sleeping = false;
     private var _burnIn = false;
+    private var _track = C_TRACK;
+    private var _tick = C_TICK;
+    private var _tickH = C_TICK_H;
 
     // Ajustes
     private var _c1 = 0xFFAA50;
@@ -103,6 +111,9 @@ class RunnerFaceView extends WatchUi.WatchFace {
 
         var ds = System.getDeviceSettings();
         _burnIn = (ds has :requiresBurnInProtection) && ds.requiresBurnInProtection;
+        _track = _burnIn ? C_TRACK : C_TRACK_MIP;
+        _tick = _burnIn ? C_TICK : C_TICK_MIP;
+        _tickH = _burnIn ? C_TICK_H : C_TICK_H_MIP;
     }
 
     function onExitSleep() as Void {
@@ -212,7 +223,7 @@ class RunnerFaceView extends WatchUi.WatchFace {
         if (pct > 1) { pct = 1.0; }
         var ir = n(rad);
         dc.setPenWidth(max1(pen));
-        dc.setColor(C_TRACK, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(_track, Graphics.COLOR_TRANSPARENT);
         dc.drawCircle(x, y, ir);
 
         var sweep = 360.0 * pct;
@@ -365,7 +376,7 @@ class RunnerFaceView extends WatchUi.WatchFace {
         for (var i = 0; i < 60; i++) {
             var a = Math.PI * i / 30.0;
             var isHour = (i % 5 == 0);
-            dc.setColor(isHour ? C_TICK_H : C_TICK, Graphics.COLOR_TRANSPARENT);
+            dc.setColor(isHour ? _tickH : _tick, Graphics.COLOR_TRANSPARENT);
             dc.fillCircle(n(_cx + rad * Math.cos(a)), n(_cy - rad * Math.sin(a)), isHour ? big : small);
         }
     }
