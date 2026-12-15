@@ -209,23 +209,34 @@ class RunnerFaceView extends WatchUi.WatchFace {
     // -----------------------------------------------------------------------
     function drawDataRing(dc, x, y, radK, penK, type, withValue) {
         var data = getRingData(type);   // [porcentaje, texto]
+        if (type == DATA_HR) {
+            drawHeartField(dc, x, y, data[1]);
+            return;
+        }
         var rad = _r * radK;
         drawRing(dc, x, y, rad, _r * penK, data[0]);
-        if (type == DATA_HR) {
-            // Corazon arriba y pulsaciones debajo, dentro del anillo
-            var big = withValue;
-            iconHeart(dc, x, n(y - (big ? _r * 0.07 : rad * 0.42)), big ? rad * 0.18 : rad * 0.22);
-            dc.setColor(C_TEXT, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(x, n(y + (big ? _r * 0.075 : rad * 0.22)), big ? _valueFont : Graphics.FONT_XTINY,
-                data[1], Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-        } else if (withValue) {
+        if (withValue) {
             drawRingIcon(dc, type, x, n(y - _r * 0.07), rad * 0.30);
             dc.setColor(C_TEXT, Graphics.COLOR_TRANSPARENT);
             dc.drawText(x, n(y + _r * 0.075), _valueFont, data[1],
                 Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        } else if (type == DATA_BODYBATT) {
+            iconBodyBattery(dc, x, y, rad * 0.55);
         } else {
             drawRingIcon(dc, type, x, y, rad * 0.42);
         }
+    }
+
+    // Pulso sin anillo: corazon + numero, centrados en (x, y)
+    function drawHeartField(dc, x, y, text) {
+        var s = _r * 0.055;
+        var gap = n(_r * 0.03);
+        var tw = dc.getTextWidthInPixels(text, _font);
+        var left = x - (2 * s + gap + tw) / 2;
+        iconHeart(dc, left + s, y, s);
+        dc.setColor(C_TEXT, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(n(left + 2 * s + gap), y, _font, text,
+            Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
     function drawRing(dc, x, y, rad, pen, pct) {
@@ -506,6 +517,19 @@ class RunnerFaceView extends WatchUi.WatchFace {
         if (withBolt) {
             iconBolt(dc, x, y, s * 0.6, C_BG);
         }
+    }
+
+    // Logo de Body Battery: bateria de contorno con un rayo de color dentro
+    function iconBodyBattery(dc, x, y, s) {
+        var w = s * 0.95;
+        var h = s * 1.55;
+        var pen = max1(s * 0.12);
+        dc.setColor(C_TEXT, Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(pen);
+        dc.drawRoundedRectangle(n(x - w / 2), n(y - h / 2 + s * 0.1), n(w), n(h), max1(s * 0.18));
+        dc.setPenWidth(1);
+        dc.fillRectangle(n(x - w * 0.22), n(y - h / 2 - s * 0.12), max1(w * 0.44), max1(s * 0.22));
+        iconBolt(dc, x, n(y + s * 0.1), s * 0.5, _c1);
     }
 
     function iconBolt(dc, x, y, s, color) {
