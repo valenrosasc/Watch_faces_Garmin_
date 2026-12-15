@@ -95,7 +95,7 @@ class RunnerFaceView extends WatchUi.WatchFace {
         _cx = w / 2;
         _cy = h / 2;
         _r = (w < h ? w : h) / 2;
-        _band = max1(_r * 0.03);
+        _band = max1(_r * 0.015);
 
         _font = pickFont(dc, [Graphics.FONT_MEDIUM, Graphics.FONT_SMALL, Graphics.FONT_TINY, Graphics.FONT_XTINY], 0.15);
         _valueFont = pickFont(dc, [Graphics.FONT_SMALL, Graphics.FONT_TINY, Graphics.FONT_XTINY], 0.12);
@@ -241,7 +241,7 @@ class RunnerFaceView extends WatchUi.WatchFace {
             }
         } else if (type == DATA_BATTERY) {
             var b = System.getSystemStats().battery;
-            return [b / 100.0, b.toNumber() + "%"];
+            return [b / 100.0, b.toNumber().toString() + "%"];
         } else if (type == DATA_INTENSITY) {
             if (info != null && (info has :activeMinutesWeek) && info.activeMinutesWeek != null) {
                 var total = info.activeMinutesWeek.total;
@@ -272,14 +272,13 @@ class RunnerFaceView extends WatchUi.WatchFace {
         if (!(Toybox has :SensorHistory)) {
             return null;
         }
-        var opts = { :period => 1, :order => SensorHistory.ORDER_NEWEST_FIRST };
         var it = null;
         if (bodyBattery) {
             if (SensorHistory has :getBodyBatteryHistory) {
-                it = SensorHistory.getBodyBatteryHistory(opts);
+                it = SensorHistory.getBodyBatteryHistory({ :period => 1, :order => SensorHistory.ORDER_NEWEST_FIRST });
             }
         } else if (SensorHistory has :getStressHistory) {
-            it = SensorHistory.getStressHistory(opts);
+            it = SensorHistory.getStressHistory({ :period => 1, :order => SensorHistory.ORDER_NEWEST_FIRST });
         }
         if (it == null) {
             return null;
@@ -328,7 +327,7 @@ class RunnerFaceView extends WatchUi.WatchFace {
                 if (System.getDeviceSettings().temperatureUnits == System.UNIT_STATUTE) {
                     t = t * 9.0 / 5.0 + 32;
                 }
-                text = t.toNumber() + "°";
+                text = t.toNumber().toString() + "°";
             }
         } else if (_topField == TOP_SUN) {
             var ev = getSunEvent();

@@ -4,7 +4,7 @@ import Toybox.WatchUi;
 
 class RunnerFaceApp extends Application.AppBase {
 
-    private var _view = null;
+    private var _view as RunnerFaceView? = null;
 
     function initialize() {
         AppBase.initialize();
@@ -16,15 +16,17 @@ class RunnerFaceApp extends Application.AppBase {
     function onStop(state as Dictionary?) as Void {
     }
 
-    function getInitialView() {
-        _view = new RunnerFaceView();
-        return [ _view ];
+    function getInitialView() as [WatchUi.Views] or [WatchUi.Views, WatchUi.InputDelegates] {
+        var view = new RunnerFaceView();
+        _view = view;
+        return [ view ];
     }
 
     // Se llama cuando el usuario cambia los ajustes desde Garmin Connect
     function onSettingsChanged() as Void {
-        if (_view != null) {
-            _view.loadSettings();
+        var view = _view;
+        if (view != null) {
+            view.loadSettings();
         }
         WatchUi.requestUpdate();
     }

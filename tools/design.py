@@ -75,6 +75,9 @@ def write_bmfont(folder, name, masks, height):
     ]
     x = pad
     for ch, m in masks.items():
+        # Alfa binario: el reloj ya suaviza el borde al dibujar la fuente; si el
+        # PNG trae alfa intermedio, se cuantiza y aparece un contorno oscuro.
+        m = m.point(lambda v: 255 if v >= 128 else 0)
         white = Image.new("RGBA", m.size, (255, 255, 255, 0))
         white.putalpha(m)
         sheet.paste(white, (x, pad))
