@@ -8,6 +8,7 @@ import Toybox.SensorHistory;
 import Toybox.System;
 import Toybox.Time;
 import Toybox.Time.Gregorian;
+import Toybox.UserProfile;
 import Toybox.WatchUi;
 import Toybox.Weather;
 
@@ -36,6 +37,8 @@ const DATA_INTENSITY = 2;
 const DATA_FLOORS    = 3;
 const DATA_BODYBATT  = 4;
 const DATA_STRESS    = 5;
+const DATA_HR        = 6;
+const DATA_MAX       = 6;
 
 // Dato de arriba (TopField en settings.xml)
 const TOP_HR    = 0;
@@ -74,7 +77,7 @@ class RunnerFaceView extends WatchUi.WatchFace {
     // Ajustes
     private var _c1 = 0xFFAA50;
     private var _c2 = 0xF0407A;
-    private var _rings = [DATA_INTENSITY, DATA_STEPS, DATA_BATTERY];
+    private var _rings = [DATA_HR, DATA_STEPS, DATA_BODYBATT];
     private var _showValue = true;
     private var _topField = TOP_HR;
 
@@ -88,11 +91,11 @@ class RunnerFaceView extends WatchUi.WatchFace {
         _c1 = THEME_C1[theme];
         _c2 = THEME_C2[theme];
         _rings = [
-            readNumber("Ring1", DATA_INTENSITY, 5),
-            readNumber("Ring2", DATA_STEPS, 5),
-            readNumber("Ring3", DATA_BATTERY, 5)
+            readNumber("Ring1", DATA_HR, DATA_MAX),
+            readNumber("Ring2", DATA_STEPS, DATA_MAX),
+            readNumber("Ring3", DATA_BODYBATT, DATA_MAX)
         ];
-        _topField = readNumber("TopField", TOP_HR, 5);
+        _topField = readNumber("TopField", TOP_NONE, 5);
         var sv = readValue("ShowValue");
         _showValue = (sv == null) ? true : (sv == true);
     }
@@ -159,8 +162,8 @@ class RunnerFaceView extends WatchUi.WatchFace {
 
         drawTicks(dc);
 
-        var p = pos(-0.36, -0.50);
-        drawDataRing(dc, p[0], p[1], 0.10, 0.035, _rings[0], false);
+        var p = pos(-0.36, -0.52);
+        drawDataRing(dc, p[0], p[1], 0.13, 0.035, _rings[0], false);
         p = pos(-0.50, -0.02);
         drawDataRing(dc, p[0], p[1], 0.21, 0.045, _rings[1], _showValue);
         p = pos(-0.36, 0.44);
@@ -208,7 +211,14 @@ class RunnerFaceView extends WatchUi.WatchFace {
         var data = getRingData(type);   // [porcentaje, texto]
         var rad = _r * radK;
         drawRing(dc, x, y, rad, _r * penK, data[0]);
-        if (withValue) {
+        if (type == DATA_HR) {
+            // Corazon arriba y pulsaciones debajo, dentro del anillo
+            var big = withValue;
+            iconHeart(dc, x, n(y - (big ? _r * 0.07 : rad * 0.42)), big ? rad * 0.18 : rad * 0.22);
+            dc.setColor(C_TEXT, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(x, n(y + (big ? _r * 0.075 : rad * 0.22)), big ? _valueFont : Graphics.FONT_XTINY,
+                data[1], Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        } else if (withValue) {
             drawRingIcon(dc, type, x, n(y - _r * 0.07), rad * 0.30);
             dc.setColor(C_TEXT, Graphics.COLOR_TRANSPARENT);
             dc.drawText(x, n(y + _r * 0.075), _valueFont, data[1],
@@ -268,6 +278,11 @@ class RunnerFaceView extends WatchUi.WatchFace {
             var bb = latestSensor(true);
             if (bb != null) {
                 return [bb / 100.0, bb.toNumber().toString()];
+            }
+        } else if (type == DATA_HR) {
+            var hr = getHeartRate();
+            if (hr != null) {
+                return [hr.toFloat() / getMaxHeartRate(), hr.toString()];
             }
         } else if (type == DATA_STRESS) {
             var st = latestSensor(false);
@@ -400,6 +415,17 @@ class RunnerFaceView extends WatchUi.WatchFace {
             }
         }
         return null;
+    }
+
+    // FC maxima del perfil del usuario (ultima zona); 190 si no hay perfil
+    function getMaxHeartRate() {
+        if ((Toybox has :UserProfile) && (UserProfile has :getHeartRateZones)) {
+            var z = UserProfile.getHeartRateZones(UserProfile.HR_ZONE_SPORT_GENERIC);
+            if (z != null && z.size() > 0 && z[z.size() - 1] != null && z[z.size() - 1] > 0) {
+                return z[z.size() - 1].toFloat();
+            }
+        }
+        return 190.0;
     }
 
     function getTemperature() {
